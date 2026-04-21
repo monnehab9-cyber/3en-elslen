@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>درع عين السلين 96 - نظام الهوية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #0f172a;
+            color: #f1f5f9;
+            margin: 0;
+            user-select: none;
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .hidden-screen {
+            display: none !important;
+        }
+
+        .category-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .done-overlay {
+            background: rgba(15, 23, 42, 0.8);
+            cursor: not-allowed;
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #6366f1, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="app" class="min-h-screen flex flex-col items-center justify-center p-4">
+
+        <section id="identity-screen" class="w-full max-w-md animate__animated animate__fadeIn">
+            <div class="text-center mb-8">
+                <div class="text-6xl mb-4 animate__animated animate__bounceIn">🛡️</div>
+                <h1 class="text-3xl font-black gradient-text">نظام تعريف الرهط</h1>
+                <p class="text-slate-400 mt-2">برجاء إدخال اسم الرهط بدقة، لا يمكن تغييره لاحقاً.</p>
+            </div>
+            <div class="glass-card p-8 rounded-[2.5rem] shadow-2xl border-b-4 border-indigo-500">
+                <input type="text" id="input-name" placeholder="مثال: رهط النجوم"
+                    class="w-full p-5 rounded-2xl bg-slate-900 border border-slate-700 focus:border-indigo-500 outline-none mb-6 text-white text-center font-black text-xl transition-all">
+
+                <button onclick="registerIdentity()"
+                    class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-5 rounded-2xl font-black text-xl shadow-lg active:scale-95 transition-all">
+                    تأكيد الهوية والدخول
+                </button>
+            </div>
+        </section>
+
+        <section id="main-dashboard" class="hidden-screen w-full max-w-5xl animate__animated animate__fadeIn">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-12 gap-4">
+                <div class="text-right">
+                    <h2 class="text-3xl font-black text-white">لوحة الاختبارات</h2>
+                    <p id="display-name" class="text-indigo-400 font-bold text-lg"></p>
+                </div>
+                <div class="bg-slate-800/50 px-6 py-3 rounded-2xl border border-slate-700">
+                    <span class="text-slate-400">حالة الحساب:</span>
+                    <span class="text-emerald-400 font-bold mr-2">نشط متصل ✅</span>
+                </div>
+            </div>
+
+            <div id="categories-container" class="grid grid-cols-1 md:grid-cols-3 gap-8"></div>
+        </section>
+
+        <section id="quiz-ui" class="hidden-screen w-full max-w-3xl animate__animated animate__fadeIn">
+            <div class="glass-card p-6 rounded-3xl mb-6 flex justify-between items-center">
+                <div class="text-sm font-bold bg-indigo-600 px-4 py-2 rounded-xl">
+                    <span id="q-current">1</span> / <span id="q-total">5</span>
+                </div>
+                <h3 id="cat-title" class="font-black text-indigo-300"></h3>
+                <div class="text-yellow-400 font-black">الدرجة: <span id="live-score">0</span></div>
+            </div>
+
+            <div class="glass-card p-8 rounded-[2.5rem] shadow-2xl min-h-[300px] flex flex-col justify-center">
+                <p id="q-text" class="text-xl md:text-2xl font-bold text-center mb-10 leading-relaxed"></p>
+                <div id="ans-grid" class="grid gap-4"></div>
+            </div>
+
+            <button id="btn-next" onclick="nextQuestion()"
+                class="hidden w-full mt-6 bg-white text-slate-900 font-black py-5 rounded-2xl text-xl shadow-2xl hover:bg-slate-200 transition-all">
+                السؤال التالي
+            </button>
+        </section>
+
+        <section id="save-screen" class="hidden-screen w-full max-w-md text-center animate__animated animate__zoomIn">
+            <div class="glass-card p-10 rounded-[3rem]">
+                <div
+                    class="w-20 h-20 bg-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg shadow-emerald-500/20">
+                    <span class="text-4xl">✔️</span>
+                </div>
+                <h2 class="text-3xl font-black mb-2">تم التسجيل</h2>
+                <p class="text-slate-400 mb-8">تم إرسال درجاتك وحفظها في ملف الرهط الخاص بك.</p>
+                <button onclick="initDashboard()" class="w-full bg-indigo-600 py-4 rounded-2xl font-bold">العودة
+                    للرئيسية</button>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // --- تهيئة Firebase ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyCMQxRz3yaozr8-og6r0z8oco-lGwu2P6g",
+            authDomain: "monn-a87a9.firebaseapp.com",
+            databaseURL: "https://monn-a87a9-default-rtdb.firebaseio.com",
+            projectId: "monn-a87a9",
+            storageBucket: "monn-a87a9.appspot.com",
+            appId: "1:95768329539:web:014da29d3bcd7b3b9603f6"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // --- بنك الأسئلة ---
+        const QUIZ_DATA = {
+            "المعالم الدينية": [
+                { q: "في أي عام تم الانتهاء من بناء الجامع الأزهر؟", a: ["972 م", "970 م", "989 م", "1000 م"], c: "972 م" },
+                { q: "ما هو الحصن الذي بُنيت الكنيسة المعلقة فوق أبراجه؟", a: ["بابليون", "قايتباي", "صلاح الدين", "المقطم"], c: "بابليون" },
+                { q: "مكتبة دير سانت كاترين هي الثانية عالمياً بعد مكتبة:", a: ["الفاتيكان", "الإسكندرية", "باريس", "لندن"], c: "الفاتيكان" },
+                { q: "من هو مصمم جامع أحمد بن طولون؟", a: ["سعيد بن كاتب", "يعقوب الفاطمي", "إبراهيم الموصلي", "جعفر البرمكي"], c: "سعيد بن كاتب" },
+                { q: "أين يقع مسجد سيدي شبل التاريخي؟", a: ["المنوفية", "الغربية", "البحيرة", "الشرقية"], c: "المنوفية" }
+            ],
+            "السيرة النبوية": [
+                { q: "من هو الصحابي الملقب بأمين هذه الأمة؟", a: ["أبو عبيدة بن الجراح", "أبو بكر الصديق", "عثمان بن عفان", "علي بن أبي طالب"], c: "أبو عبيدة بن الجراح" },
+                { q: "من الذي أشار بحفر الخندق في غزوة الأحزاب؟", a: ["سلمان الفارسي", "عمار بن ياسر", "خالد بن الوليد", "حمزة بن عبد المطلب"], c: "سلمان الفارسي" },
+                { q: "أي صحابي لقب بـ 'ترجمان القرآن'؟", a: ["عبد الله بن عباس", "عبد الله بن مسعود", "زيد بن ثابت", "أنس بن مالك"], c: "عبد الله بن عباس" },
+                { q: "من هو الصحابي الذي تستحي منه الملائكة؟", a: ["عثمان بن عفان", "عمر بن خطاب", "أبو ذر الغفاري", "سعد بن معاذ"], c: "عثمان بن عفان" },
+                { q: "ما الاسم الحقيقي لأبو هريرة رضي الله عنه؟", a: ["عبد الرحمن بن صخر", "عبد الله بن عثمان", "سعد بن أبي وقاص", "عمرو بن العاص"], c: "عبد الرحمن بن صخر" }
+            ],
+            "ثقافة عامة": [
+                { q: "ما هي الدولة التي تمتلك أكبر عدد من الأهرامات؟", a: ["السودان", "مصر", "المكسيك", "البيرو"], c: "السودان" },
+                { q: "ما هي أعمق نقطة مائية في العالم؟", a: ["خندق ماريانا", "خندق جاوا", "البحر الميت", "المحيط المتجمد"], c: "خندق ماريانا" },
+                { q: "من هو مكتشف الدورة الدموية الكبرى؟", a: ["ويليام هارفي", "ابن النفيس", "جالينوس", "باستور"], c: "ويليام هارفي" },
+                { q: "ما هو الغاز الأكثر انتشاراً في الغلاف الجوي؟", a: ["النيتروجين", "الأكسجين", "الأرجون", "الكربون"], c: "النيتروجين" },
+                { q: "ما هو الكوكب الذي يسمى بالكوكب الأحمر؟", a: ["المريخ", "الزهرة", "زحل", "المشتري"], c: "المريخ" }
+            ]
+        };
+
+        const CATS = [
+            { id: "المعالم الدينية", img: "🕌", grad: "from-emerald-500 to-teal-700" },
+            { id: "السيرة النبوية", img: "📜", grad: "from-amber-500 to-orange-700" },
+            { id: "ثقافة عامة", img: "🌍", grad: "from-blue-500 to-indigo-700" }
+        ];
+
+        let currentId = localStorage.getItem('eln_96_identity');
+        let activeCat = "";
+        let qIndex = 0;
+        let activeScore = 0;
+        let isLocked = false;
+        let shuffledQuestions = [];
+
+        window.onload = () => {
+            if (currentId) initDashboard();
+            else showScreen('identity-screen');
+        };
+
+        function registerIdentity() {
+            const name = document.getElementById('input-name').value.trim();
+            if (name.length < 3) return alert("يرجى إدخال اسم صحيح للرهط!");
+            localStorage.setItem('eln_96_identity', name);
+            currentId = name;
+            initDashboard(true);
+        }
+
+        function initDashboard(isFirstTime = false) {
+            document.getElementById('display-name').innerText = `رهط: ${currentId}`;
+            const container = document.getElementById('categories-container');
+            showScreen('main-dashboard');
+
+            const renderCards = (data = {}) => {
+                container.innerHTML = '';
+                CATS.forEach(cat => {
+                    const dbKey = cat.id.replace(/\s/g, '_');
+                    const isDone = !!data[dbKey];
+                    const cardScore = isDone ? data[dbKey].score : null;
+
+                    const div = document.createElement('div');
+                    div.className = `category-card relative glass-card p-8 rounded-[2.5rem] border-2 border-slate-700 overflow-hidden ${isDone ? '' : 'cursor-pointer hover:border-indigo-500 hover:-translate-y-2'}`;
+                    div.innerHTML = `
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="w-16 h-16 bg-gradient-to-br ${cat.grad} rounded-2xl flex items-center justify-center text-3xl shadow-lg">
+                                ${isDone ? '✅' : cat.img}
+                            </div>
+                            ${isDone ? `<span class="bg-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full text-xs font-black">مكتمل</span>` : ''}
+                        </div>
+                        <h3 class="text-2xl font-black mb-2">${cat.id}</h3>
+                        <p class="text-slate-500 text-sm font-bold">
+                            ${isDone ? `النتيجة المسجلة: ${cardScore} من 5` : 'مستوى الصعوبة: متقدم'}
+                        </p>
+                        ${isDone ? `<div class="absolute inset-0 done-overlay flex items-center justify-center">
+                            <span class="text-white/20 font-black text-4xl rotate-12">COMPLETED</span>
+                        </div>` : ''}
+                    `;
+                    if (!isDone) div.onclick = () => startQuiz(cat.id);
+                    container.appendChild(div);
+                });
+            };
+
+            if (isFirstTime) renderCards();
+            else {
+                container.innerHTML = '<p class="text-center col-span-full animate-pulse">جاري التحقق من السجلات...</p>';
+                db.ref('scores/' + currentId).once('value', (snap) => renderCards(snap.val() || {}));
+            }
+        }
+
+        // دالة لخلط المصفوفات (عشوائية)
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function startQuiz(catId) {
+            activeCat = catId;
+            qIndex = 0;
+            activeScore = 0;
+            // نأخذ نسخة من الأسئلة ونخلط الإجابات داخل كل سؤال
+            shuffledQuestions = QUIZ_DATA[catId].map(question => {
+                const options = [...question.a];
+                shuffle(options);
+                return { ...question, a: options };
+            });
+
+            document.getElementById('cat-title').innerText = catId;
+            document.getElementById('live-score').innerText = "0";
+            renderQuestion();
+            showScreen('quiz-ui');
+        }
+
+        function renderQuestion() {
+            const qData = shuffledQuestions[qIndex];
+            document.getElementById('q-current').innerText = qIndex + 1;
+            document.getElementById('q-total').innerText = shuffledQuestions.length;
+            document.getElementById('q-text').innerText = qData.q;
+            document.getElementById('btn-next').classList.add('hidden');
+            isLocked = false;
+
+            const grid = document.getElementById('ans-grid');
+            grid.innerHTML = '';
+
+            qData.a.forEach((opt) => {
+                const b = document.createElement('button');
+                b.className = "w-full p-5 rounded-2xl bg-slate-800/50 border-2 border-slate-700 text-right font-bold text-lg hover:bg-slate-800 transition-all";
+                b.innerText = opt;
+                b.onclick = () => selectAnswer(opt, b);
+                grid.appendChild(b);
+            });
+        }
+
+        function selectAnswer(selectedText, btn) {
+            if (isLocked) return;
+            isLocked = true;
+
+            const correctAnswerText = shuffledQuestions[qIndex].c;
+            const grid = document.getElementById('ans-grid');
+
+            if (selectedText === correctAnswerText) {
+                activeScore++;
+                btn.classList.add('border-emerald-500', 'bg-emerald-500/20', 'text-emerald-400');
+            } else {
+                btn.classList.add('border-red-500', 'bg-red-500/20', 'text-red-400');
+                // إظهار الإجابة الصحيحة
+                Array.from(grid.children).forEach(child => {
+                    if (child.innerText === correctAnswerText) {
+                        child.classList.add('border-emerald-500', 'text-emerald-400', 'animate-pulse');
+                    }
+                });
+            }
+
+            document.getElementById('live-score').innerText = activeScore;
+            document.getElementById('btn-next').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            if (qIndex < shuffledQuestions.length - 1) {
+                qIndex++;
+                renderQuestion();
+            } else {
+                finishAndSave();
+            }
+        }
+
+        function finishAndSave() {
+            const dbKey = activeCat.replace(/\s/g, '_');
+            db.ref('scores/' + currentId + '/' + dbKey).set({
+                score: activeScore,
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            }).then(() => showScreen('save-screen'));
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden-screen'));
+            document.getElementById(id).classList.remove('hidden-screen');
+            window.scrollTo(0, 0);
+        }
+    </script>
+</body>
+
+</html>
